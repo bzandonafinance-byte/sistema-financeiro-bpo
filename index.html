@@ -4198,8 +4198,10 @@ function renderVisaoGeral(){
 
   // ---- KPIs (posição atual, não dependem do range) ----
   const d1Iso = bcDiaRef(); // fechamento do dia anterior (D-1)
+  /* Saldo atual = saldo do ÚLTIMO extrato de cada conta (se o extrato já cobre hoje ou o dia útil anterior, usa a data dele; senão, D-1 pelo cálculo do sistema). Antes usava só D-1 e ignorava movimentos do próprio dia que já estavam no extrato. */
+  const dataSaldoConta = c => { const e = (BANKBAL[state.filters.empresaId]||{})[c]; return (e && e.extData && e.extData>d1Iso && e.extData<=todayIso) ? e.extData : d1Iso; };
   const saldoAtual = (state.filters.empresaId && bankConfigurado(state.filters.empresaId))
-    ? BANK_ACCOUNTS.reduce((t,c)=>{ const x = bankSaldoExtrato(state.filters.empresaId, c, d1Iso); return t + (x!==null ? x : bankSaldo(state.filters.empresaId, c, d1Iso).real); }, 0)
+    ? BANK_ACCOUNTS.reduce((t,c)=>{ const di = dataSaldoConta(c); const x = bankSaldoExtrato(state.filters.empresaId, c, di); return t + (x!==null ? x : bankSaldo(state.filters.empresaId, c, d1Iso).real); }, 0)
     : allReceivables.filter(r=>BAIXADO_AR.includes(r.status)).reduce((s,r)=>s+(r.valorRecebido||r.valor),0)
                     - allPayables.filter(a=>BAIXADO_AP.includes(a.status)).reduce((s,a)=>s+a.valor,0);
   const receberAberto = allReceivables.filter(r=>!['recebido','cancelado'].includes(r.status));
@@ -4224,7 +4226,7 @@ function renderVisaoGeral(){
   const saldoProjetado = saldoAtual + aCompensar + sum(receberNoRange) - sum(pagarNoRange);
 
   const kpis = [
-    {icon:'dollar-sign', title:'Saldo atual', value:fmtCurrency(saldoAtual), sub:bcOk ? `Saldo dos bancos em ${fmtDateBR(d1Iso)} (fechamento D-1)` : 'Recebido − pago (sem saldo inicial)'},
+    {icon:'dollar-sign', title:'Saldo atual', value:fmtCurrency(saldoAtual), sub:bcOk ? (()=>{ const dRef = BANK_ACCOUNTS.reduce((m,c)=>{ const d = dataSaldoConta(c); return d>m ? d : m; }, d1Iso); return `Saldo dos bancos em ${fmtDateBR(dRef)} (${dRef===d1Iso?'fechamento D-1':'último extrato'})`; })() : 'Recebido − pago (sem saldo inicial)'},
     {icon:'arrow-up-circle', title:'A receber', value:fmtCurrency(sum(receberAberto)), sub:`${receberAberto.length} título(s) em aberto`},
     {icon:'arrow-down-circle', title:'A pagar', value:fmtCurrency(sum(pagarAberto)), sub:`${pagarAberto.length} título(s) em aberto`},
     {icon:'alert-triangle', title:'Vencidos', value:fmtCurrency(sum(vencidosPagar)+sum(vencidosReceber)), sub:`${vencidosPagar.length} a pagar | ${vencidosReceber.length} a receber`},
