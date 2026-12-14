@@ -1953,7 +1953,7 @@ const NAV_ITEMS = [
   {key:'dre', label:'DRE Gerencial', icon:'bar-chart'},
   {key:'balanco', label:'Balanço Patrimonial', icon:'building'},
   {key:'budget', label:'Budget & Forecast', icon:'bar-chart'},
-  {key:'estoque-zc', label:'Estoque Z Collection', icon:'grid'},
+  {key:'estoque-zc', label:'Estoque', icon:'grid'},
   {key:'relatorios', label:'Relatórios', icon:'file'},
   {key:'configuracoes', label:'Configurações', icon:'settings'},
 ];
@@ -2374,7 +2374,7 @@ function zcEmpresa(){ return COMPANIES.find(c=>/z\s*colle?ction/i.test(c.nome||'
     let zc = zcEmpresa();
     if(!zc){
       zc = {id:'c'+Date.now(), nome:'Z Collection', cnpj:'', responsavel:'Bruno Zandoná', telefone:'', email:'', erp:'',
-            status:'Implantação', observacoes:'Revenda de colecionáveis (Hot Wheels) em Campinas/SP. Estoque controlado na tela Estoque Z Collection.',
+            status:'Implantação', observacoes:'Revenda de colecionáveis (Hot Wheels) em Campinas/SP. Estoque controlado na tela Estoque.',
             dataImplantacao:'2026-12-14', aprovadores:[]};
       COMPANIES.push(zc); saveCompanies();
     }
@@ -10837,7 +10837,7 @@ function renderEstoqueZC(){
       <h1 style="margin:2px 0 0;">Controle de Estoque</h1>
       <div style="color:var(--text-secondary);font-size:13px;margin-top:2px;">Produtos, compras, vendas e preços da Z Collection. saldo em ${ZC_CONTA}: <b id="zcCaixa">${fmtCurrency(saldo)}</b></div></div>
     </div>
-    <iframe src="z_collection/index.html?embed=1" title="Estoque Z Collection" style="width:100%;height:calc(100vh - 170px);min-height:620px;border:1px solid var(--border-color,#e5e7eb);border-radius:10px;background:#f6f7f9;"></iframe>`;
+    <iframe src="z_collection/index.html?embed=1" title="Estoque" style="width:100%;height:calc(100vh - 170px);min-height:620px;border:1px solid var(--border-color,#e5e7eb);border-radius:10px;background:#f6f7f9;"></iframe>`;
 }
 function navigateTo(key){
   if(!PAGES[key]) return;
