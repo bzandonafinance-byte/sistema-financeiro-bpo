@@ -9101,6 +9101,37 @@ function renderDRE(){
    ================================================================ */
 const BS_MANUAL_KEY = 'bpo_financeiro_balanco_manual_v1';
 const BS_MANUAL = loadOrSeedArray(BS_MANUAL_KEY, ()=>({}));
+/* ---- Z Collection: os R$ 2.000 iniciais são APORTE DE CAPITAL do sócio (pedido do Bruno em 14/12/2026).
+   Entram como recebimento classificado em Capital Social (3.01.001, conta de Balanço: fica fora da DRE),
+   no Caixa Z Collection, em 13/12/2026. O saldo inicial da conta volta a zero para não contar duas vezes,
+   e o Balanço registra Capital Social de R$ 2.000. Roda uma vez. ---- */
+(function zcAporteCapital(){
+  const FLAG = 'bpo_financeiro_zcollection_aporte_v1';
+  try{
+    if(localStorage.getItem(FLAG)==='1') return;
+    const zc = zcEmpresa(); if(!zc) return;
+    const DATA = '2026-12-13', VALOR = 2000, DESC = 'Aporte de capital – sócio';
+    const cfgBanco = (BANKBAL[zc.id]||{})[ZC_CONTA];
+    if(cfgBanco && cfgBanco.saldoInicial===VALOR && cfgBanco.data===DATA){ cfgBanco.saldoInicial = 0; cfgBanco.data = '2026-12-12'; saveBankBal(); }
+    let socio = CLIENTS.find(c=>c.empresaId===zc.id && /s[oó]cio/i.test(c.nome||''));
+    if(!socio){
+      socio = {id:'cl'+Date.now(), empresaId:zc.id, nome:'Bruno Zandoná (sócio)', nomeFantasia:'Bruno Zandoná', cnpj:'', email:'', telefone:'',
+               categoria:'Outros', planoContas:'Patrimônio Líquido > Capital Social', centroCusto:COST_CENTERS[0], observacoes:'Sócio da Z Collection', status:'Ativo'};
+      CLIENTS.push(socio); saveClients();
+    }
+    if(!RECEIVABLES.some(r=>r.empresaId===zc.id && r.descricao===DESC)){
+      RECEIVABLES.unshift({id:'AR'+String(Date.now()).slice(-6), empresaId:zc.id, clienteId:socio.id, documento:'Aporte inicial', descricao:DESC,
+        competencia:DATA.slice(0,7), emissao:DATA, vencimento:DATA, valor:VALOR, repasse:0, itens:[], categoria:'3.01.001', centroCusto:COST_CENTERS[0],
+        formaRecebimento:'Transferência Bancária', contaBancaria:ZC_CONTA, observacoes:'Capital inicial integralizado pelo sócio. Conta de Balanço (Patrimônio Líquido), fora da DRE.',
+        status:'recebido', dataRecebimento:DATA, valorRecebido:VALOR, planoContas:'Patrimônio Líquido > Capital Social', anexos:[]});
+      saveReceivables();
+    }
+    const man = BS_MANUAL[zc.id] = BS_MANUAL[zc.id] || {caixaInicial:0, adiantamentos:0, imobilizado:0, depreciacao:0, emprestimosLP:0, capital:0};
+    if(!man.capital) man.capital = VALOR;
+    persist(BS_MANUAL_KEY, BS_MANUAL);
+    localStorage.setItem(FLAG,'1');
+  }catch(e){ try{ console.warn('Z Collection: aporte não lançado', e); }catch(_){} }
+})();
 let bsMonth = CUR_MONTH;
 const BS_SETTLED_PAY = ['pago','aguardando_conciliacao','conciliado'];
 const BS_SETTLED_REC = ['recebido','aguardando_conciliacao','conciliado'];
