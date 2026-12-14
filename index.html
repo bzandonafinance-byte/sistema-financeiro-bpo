@@ -1367,6 +1367,7 @@ table.data-table{width:100%;border-collapse:collapse;table-layout:fixed;min-widt
     <div class="page-section" id="page-dre"></div>
     <div class="page-section" id="page-balanco"></div>
     <div class="page-section" id="page-budget"></div>
+    <div class="page-section" id="page-estoque-zc"></div>
     <div class="page-section" id="page-relatorios"></div>
     <div class="page-section" id="page-configuracoes"></div>
 
@@ -1952,6 +1953,7 @@ const NAV_ITEMS = [
   {key:'dre', label:'DRE Gerencial', icon:'bar-chart'},
   {key:'balanco', label:'Balanço Patrimonial', icon:'building'},
   {key:'budget', label:'Budget & Forecast', icon:'bar-chart'},
+  {key:'estoque-zc', label:'Estoque Z Collection', icon:'grid'},
   {key:'relatorios', label:'Relatórios', icon:'file'},
   {key:'configuracoes', label:'Configurações', icon:'settings'},
 ];
@@ -2360,6 +2362,28 @@ const COMPANIES = loadOrSeedArray(COMPANIES_KEY, ()=>[]);
 function saveSuppliers(){ persist(SUPPLIERS_KEY, SUPPLIERS); }
 function saveClients(){ persist(CLIENTS_KEY, CLIENTS); }
 function saveCompanies(){ persist(COMPANIES_KEY, COMPANIES); }
+
+/* ---- Z Collection (pedido do Bruno em 14/12/2026): cria a empresa UMA vez neste navegador,
+   com a conta "Caixa Z Collection" e saldo inicial de R$ 2.000,00. Depois disso, tudo é editável normalmente. ---- */
+const ZC_CONTA = 'Caixa Z Collection';
+function zcEmpresa(){ return COMPANIES.find(c=>/z\s*colle?ction/i.test(c.nome||'')); }
+(function criarZCollection(){
+  const FLAG = 'bpo_financeiro_zcollection_v1';
+  try{
+    if(localStorage.getItem(FLAG)==='1') return;
+    let zc = zcEmpresa();
+    if(!zc){
+      zc = {id:'c'+Date.now(), nome:'Z Collection', cnpj:'', responsavel:'Bruno Zandoná', telefone:'', email:'', erp:'',
+            status:'Implantação', observacoes:'Revenda de colecionáveis (Hot Wheels) em Campinas/SP. Estoque controlado na tela Estoque Z Collection.',
+            dataImplantacao:'2026-12-14', aprovadores:[]};
+      COMPANIES.push(zc); saveCompanies();
+    }
+    if(!BANK_ACCOUNTS.includes(ZC_CONTA)){ BANK_ACCOUNTS.push(ZC_CONTA); persist('bpo_financeiro_bank_accounts_v1', BANK_ACCOUNTS); }
+    const o = BANKBAL[zc.id] = BANKBAL[zc.id] || {};
+    if(!o[ZC_CONTA]){ o[ZC_CONTA] = {saldoInicial:2000, data:'2026-12-13'}; saveBankBal(); }
+    localStorage.setItem(FLAG,'1');
+  }catch(e){}
+})();
 function clientById(id){ return CLIENTS.find(c=>c.id===id); }
 
 /* ================================================================
@@ -2418,7 +2442,7 @@ function isAdmin(){ const u=currentUser(); return !!u && u.perfil==='admin'; }
 function denyIfReadOnly(){ if(!canEdit()){ showToast('Seu perfil é somente consulta.'); return true; } return false; }
 function visibleCompanies(){ const u=currentUser(); return (u && u.empresas && u.empresas.length) ? COMPANIES.filter(c=>u.empresas.includes(c.id)) : COMPANIES; }
 function userSeesAllCompanies(){ const u=currentUser(); return !!u && !(u.empresas && u.empresas.length); }
-function navAllowed(key){ const u=currentUser(); if(!u) return false; if(u.perfil==='consulta') return !['lancamentos','configuracoes'].includes(key); return true; }
+function navAllowed(key){ const u=currentUser(); if(!u) return false; if(key==='estoque-zc'){ const z=zcEmpresa(), l=getLockedEmpresa(), e=(typeof state!=='undefined'&&state.filters)?state.filters.empresaId:''; if(!z || (l && l!==z.id) || e!==z.id) return false; } if(u.perfil==='consulta') return !['lancamentos','configuracoes'].includes(key); return true; }
 function renderProfile(){
   const u = currentUser(); if(!u) return;
   document.querySelectorAll('.tb-profile-name').forEach(e=>e.textContent = u.nome);
@@ -4054,7 +4078,7 @@ document.getElementById('exportXlsx').addEventListener('click', ()=>{
    SECTION: EVENT WIRING — top filters / search / selects
    ================================================================ */
 document.getElementById('filterEmpresa').addEventListener('change', e=>{
-  state.filters.empresaId = e.target.value; state.page=1; rerenderCurrentPage();
+  state.filters.empresaId = e.target.value; state.page=1; rerenderCurrentPage(); try{ renderSidebarNav(); }catch(err){}
 });
 document.getElementById('filterPeriodo').addEventListener('change', e=>{
   state.filters.periodo = e.target.value; state.page=1; rerenderCurrentPage();
@@ -10701,10 +10725,25 @@ const PAGES = {
   'dre': renderDRE,
   'balanco': renderBalanco,
   'budget': renderBudget,
+  'estoque-zc': renderEstoqueZC,
   'relatorios': renderRelatorios,
   'configuracoes': renderConfiguracoes,
 };
 const PAGES_WITH_GLOBAL_FILTERS = ['configuracoes'];
+/* Estoque Z Collection: o sistema de estoque da Z Collection (pasta z_collection) aberto dentro desta tela */
+function renderEstoqueZC(){
+  const el = document.getElementById('page-estoque-zc');
+  const z = zcEmpresa();
+  const saldo = z ? bankSaldo(z.id, ZC_CONTA, fmtDateISO(TODAY)).saldo : 0;
+  const sp = el.querySelector('#zcCaixa');
+  if(sp){ sp.textContent = fmtCurrency(saldo); return; }
+  el.innerHTML = `<div style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:14px;">
+      <div><div style="font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--accent,#3446d4);text-transform:uppercase;">Z Collection</div>
+      <h1 style="margin:2px 0 0;">Controle de Estoque</h1>
+      <div style="color:var(--text-secondary);font-size:13px;margin-top:2px;">Produtos, compras, vendas e preços da Z Collection. saldo em ${ZC_CONTA}: <b id="zcCaixa">${fmtCurrency(saldo)}</b></div></div>
+    </div>
+    <iframe src="z_collection/index.html?embed=1" title="Estoque Z Collection" style="width:100%;height:calc(100vh - 170px);min-height:620px;border:1px solid var(--border-color,#e5e7eb);border-radius:10px;background:#f6f7f9;"></iframe>`;
+}
 function navigateTo(key){
   if(!PAGES[key]) return;
   if(!navAllowed(key)){ showToast('Seu perfil não tem acesso a essa tela.'); return; }
