@@ -1,0 +1,58 @@
+/* ============================================================
+   estilo_estoque.css
+   Só o mínimo que o sistema financeiro não tinha, sempre com os
+   mesmos tokens (cores, raios, fontes) de estilo_financeiro.css.
+   ============================================================ */
+
+/* miniatura de produto nas tabelas */
+.zc-thumb{width:34px;height:34px;border-radius:var(--radius-sm);border:1px solid var(--border-color);object-fit:cover;background:#f3f4f6;display:block;}
+.zc-thumb.empty{display:flex;align-items:center;justify-content:center;color:var(--text-tertiary);font-size:9px;font-weight:700;}
+.zc-prod{display:flex;align-items:center;gap:9px;min-width:230px;}
+.zc-prod .t,.zc-prod .s{word-break:normal;}
+.zc-prod .t{font-weight:600;color:var(--text-primary);}
+.zc-prod .s{font-size:11px;color:var(--text-tertiary);}
+
+/* números alinhados à direita em tabelas de tamanho livre */
+.data-table td.r,.data-table th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.data-table tr.zc-total td{font-weight:700;background:#fafafb;border-top:1px solid var(--border-color);}
+
+/* títulos de seção dentro dos formulários */
+.zc-sec{grid-column:1 / -1;font-size:10.5px;font-weight:700;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:.4px;padding-top:6px;border-top:1px solid var(--border-color);margin-top:4px;}
+.zc-sec:first-child{border-top:none;margin-top:0;padding-top:0;}
+.form-grid.cols-3{grid-template-columns:1fr 1fr 1fr;}
+.form-field .zc-hint{font-size:10.5px;color:var(--text-tertiary);}
+.form-field input[type=checkbox]{width:16px;height:16px;}
+
+/* linhas de itens (compras e vendas) dentro do modal */
+.zc-items td{padding:6px 6px !important;}
+.zc-items input,.zc-items select{height:30px;border:1px solid var(--border-color-strong);border-radius:var(--radius-sm);padding:0 7px;font-size:12px;width:100%;}
+.zc-items .x{cursor:pointer;color:var(--text-tertiary);font-weight:700;padding:0 6px;}
+.zc-items .x:hover{color:#d5291f;}
+
+/* quadro de resumo (reaproveita o desenho do approval-summary) */
+.zc-sum{background:#f8f9fb;border:1px solid var(--border-color);border-radius:6px;padding:10px 14px;margin-top:12px;}
+.zc-sum .row{display:flex;justify-content:space-between;font-size:12.5px;padding:3px 0;}
+.zc-sum .row.b{font-weight:700;border-top:1px solid var(--border-color);margin-top:4px;padding-top:6px;}
+
+/* cartões de relatório */
+.zc-rep-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;}
+.zc-rep{padding:14px;display:flex;flex-direction:column;gap:8px;}
+.zc-rep .t{font-size:13px;font-weight:700;}
+.zc-rep .d{font-size:11.5px;color:var(--text-secondary);flex:1;}
+.zc-rep .a{display:flex;gap:8px;}
+
+.zc-empty-actions{display:flex;gap:8px;justify-content:center;margin-top:14px;}
+.vg-kpi-sub.up{color:var(--kpi-green-text);}
+.vg-kpi-sub.down{color:var(--kpi-red-text);}
+.tb-filters-group .vg-custom-dates input{height:30px;}
+.zc-inline-money{height:28px;border:1px solid var(--border-color-strong);border-radius:var(--radius-sm);padding:0 7px;font-size:12px;width:100px;text-align:right;}
+
+/* ---------- modo embutido (dentro do sistema financeiro) ---------- */
+.zc-tabs{display:none;}
+html.zc-embed .sidebar, html.zc-embed .topbar{display:none !important;}
+html.zc-embed .main{margin-left:0;}
+html.zc-embed .zc-tabs{display:flex;flex-wrap:wrap;gap:6px;padding:12px 24px 0;background:var(--page-bg,#f6f7f9);}
+html.zc-embed .zc-tab{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 12px;border:1px solid var(--border-color,#e5e7eb);border-radius:7px;background:#fff;color:var(--text-secondary,#4b5563);font:500 12.5px/1 inherit;cursor:pointer;}
+html.zc-embed .zc-tab svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+html.zc-embed .zc-tab:hover{border-color:var(--border-color-strong,#d1d5db);color:var(--text-primary,#111827);}
+html.zc-embed .zc-tab.active{background:var(--sidebar-bg,#171b24);border-color:var(--sidebar-bg,#171b24);color:#fff;}
