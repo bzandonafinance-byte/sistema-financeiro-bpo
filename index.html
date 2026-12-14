@@ -10531,7 +10531,17 @@ function cfModelo(emp){
   const forecast = mk=>{ const F = calc(mk), o = {}; grupos.forEach(g=>{ o[g.nome] = g.its.reduce((t,i)=>t-(F[i.id]||0),0); }); return o; };
   const gRec = rows.find(r=>r.kind==='grupo' && bfNorm(r.nome)==='receita bruta');
   const receita = mk=>{ const F = calc(mk); return gRec ? rows.filter(i=>i.kind==='item' && i.grupo===gRec.id).reduce((t,i)=>t+(F[i.id]||0),0) : 0; };
-  return {b, grupos, nomeDe, forecast, receita};
+  const receitaLinhas = mk=>{ const F = calc(mk); return gRec ? rows.filter(i=>i.kind==='item' && i.grupo===gRec.id).map(i=>({nome:i.nome, v:F[i.id]||0})) : []; };
+  return {b, grupos, nomeDe, forecast, receita, receitaLinhas};
+}
+/* Z Collection (pedido do Bruno, 14/12/2026): venda direta no cartão pelo link PicPay cai na conta 31 dias depois (sem antecipar, para não pagar taxa).
+   No caixa projetado, a parte das vendas diretas paga no cartão (cartaoPct, padrão 50%) entra no mês seguinte; Pix e Mercado Livre entram no mês da venda. */
+function zcReceitaCaixa(M, mk){
+  const p = (M.b.cartaoPct!=null) ? M.b.cartaoPct : 0.5, dir = n=>/vendas diretas/i.test(n);
+  const [y,m] = mk.split('-').map(Number), d = new Date(y, m-2, 1), pm = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+  let v = M.receitaLinhas(mk).reduce((t,l)=>t + (dir(l.nome) ? l.v*(1-p) : l.v), 0);
+  if(M.b.meses.includes(pm)) v += M.receitaLinhas(pm).filter(l=>dir(l.nome)).reduce((t,l)=>t + l.v*p, 0);
+  return v;
 }
 /* base 'prev' = projetado (vencimento, valor cheio, tudo que não foi cancelado);
    'real' = actual: só o que de fato passou pelo banco (baixado e conciliado, ou posterior ao último extrato) */
@@ -10577,7 +10587,7 @@ function cfFluxo(emp, mk, base){
       const F = M.forecast(mk); Object.keys(F).forEach(n=>{ if(F[n]>0.004) f.pag[n] = Math.max(f.pag[n]||0, F[n]); });
       /* mês ainda sem faturas no sistema: taxas pelo Forecast da planilha; aluguéis e repasses de terceiros repetem o mês anterior */
       if(f.recOp+f.recTer<0.005){
-        f.recOp = Math.max(0, M.receita(mk));
+        f.recOp = Math.max(0, (zcF && zcF.id===emp) ? zcReceitaCaixa(M, mk) : M.receita(mk));
         const [y,m] = mk.split('-').map(Number), d = new Date(y,m-2,1), pm = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`, ini = cfInicio(emp);
         if(ini && pm>=ini){ const q = cfFluxo(emp, pm, 'prev'); if(f.pagTer<0.005){ f.recTer = q.recTer; f.pagTer = q.pagTer; } }
       }
