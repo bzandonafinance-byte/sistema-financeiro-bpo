@@ -9168,14 +9168,18 @@ function bsCompute(mk){
   const trabalhistas = sumV(openPay(['6.01']));
   const tributarias = sumV(openPay(['6.09','4.02','7.03']));
   const emprestCP = sumV(openPay(['6.10']));
-  const ac = caixa + receber + man.adiantamentos;
+  /* Estoques (pedido do Bruno, 14/12/2026): compras lançadas em contas de estoque (1.01.07.*), pagas ou não, menos o CMV já lançado (5.01.001).
+     Assim a compra paga vira estoque guardado, não prejuízo. Só aparece no Balanço quando houver valor (Z Collection). */
+  const estoque = Math.max(0, sumV(pays.filter(a=>a.competencia<=mk && String(a.categoria).startsWith('1.01.07')))
+                            - sumV(pays.filter(a=>a.competencia<=mk && String(a.categoria).startsWith('5.01.001'))));
+  const ac = caixa + receber + estoque + man.adiantamentos;
   const anc = man.imobilizado + man.depreciacao;
   const ativo = ac + anc;
   const pc = fornecedores + repassesTerc + trabalhistas + tributarias + emprestCP;
   const pnc = man.emprestimosLP;
   const lucros = ativo - (pc + pnc + man.capital);
   const pl = man.capital + lucros;
-  return {caixa, receber, adiantamentos:man.adiantamentos, ac, imobilizado:man.imobilizado, depreciacao:man.depreciacao, anc, ativo,
+  return {caixa, receber, estoque, adiantamentos:man.adiantamentos, ac, imobilizado:man.imobilizado, depreciacao:man.depreciacao, anc, ativo,
           fornecedores, repassesTerc, trabalhistas, tributarias, emprestCP, pc, emprestimosLP:man.emprestimosLP, pnc, capital:man.capital, lucros, pl, passivoPl: pc+pnc+pl};
 }
 function bsRowHTML(label, a, b, opts){
@@ -9203,6 +9207,7 @@ function renderBalanco(){
     bsRowHTML('Ativo Circulante',0,0,{head:true}),
     bsRowHTML('Caixa e Equivalentes de Caixa', c.caixa, p.caixa, {indent:true}),
     bsRowHTML('Contas a Receber de Clientes', c.receber, p.receber, {indent:true}),
+    ...((c.estoque||p.estoque) ? [bsRowHTML('Estoques (mercadorias para revenda)', c.estoque, p.estoque, {indent:true})] : []),
     bsRowHTML('Adiantamentos e Despesas Antecipadas', c.adiantamentos, p.adiantamentos, {indent:true}),
     bsRowHTML('Total do Ativo Circulante', c.ac, p.ac, {style:'sub'}),
     bsRowHTML('Ativo Não Circulante',0,0,{head:true}),
@@ -9264,7 +9269,7 @@ function renderBalanco(){
   el.querySelector('#bsEdit').addEventListener('click', bsOpenManual);
   el.querySelector('#bsExport').addEventListener('click', ()=>{
     const rows = [['ATIVO','',''],
-      ['Caixa e Equivalentes de Caixa',c.caixa,p.caixa],['Contas a Receber de Clientes',c.receber,p.receber],['Adiantamentos e Despesas Antecipadas',c.adiantamentos,p.adiantamentos],['Total do Ativo Circulante',c.ac,p.ac],
+      ['Caixa e Equivalentes de Caixa',c.caixa,p.caixa],['Contas a Receber de Clientes',c.receber,p.receber],...((c.estoque||p.estoque)?[['Estoques (mercadorias para revenda)',c.estoque,p.estoque]]:[]),['Adiantamentos e Despesas Antecipadas',c.adiantamentos,p.adiantamentos],['Total do Ativo Circulante',c.ac,p.ac],
       ['Imobilizado',c.imobilizado,p.imobilizado],['(-) Depreciação Acumulada',c.depreciacao,p.depreciacao],['Total do Ativo Não Circulante',c.anc,p.anc],['TOTAL DO ATIVO',c.ativo,p.ativo],
       ['PASSIVO E PATRIMÔNIO LÍQUIDO','',''],
       ['Fornecedores e Contas a Pagar',c.fornecedores,p.fornecedores],['Valores de Terceiros a Repassar',c.repassesTerc,p.repassesTerc],['Obrigações Trabalhistas',c.trabalhistas,p.trabalhistas],['Obrigações Tributárias',c.tributarias,p.tributarias],['Empréstimos e Financiamentos (CP)',c.emprestCP,p.emprestCP],['Total do Passivo Circulante',c.pc,p.pc],
