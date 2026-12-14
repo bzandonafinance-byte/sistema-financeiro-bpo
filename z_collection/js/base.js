@@ -26,7 +26,7 @@ const DEFAULT_CONFIG = {
   canais: [
     {id:'ml', nome:'Mercado Livre', comissaoPct:0.13, taxaFixa:6.75, limiteTaxaFixa:79, fretePadrao:22, ativo:true},
     {id:'shopee', nome:'Shopee', comissaoPct:0.14, taxaFixa:4, limiteTaxaFixa:0, fretePadrao:0, ativo:false},
-    {id:'direta', nome:'Venda direta (Instagram/WhatsApp)', comissaoPct:0.05, taxaFixa:0, limiteTaxaFixa:0, fretePadrao:18, ativo:true},
+    {id:'direta', nome:'Venda direta (Instagram/WhatsApp)', comissaoPct:0, taxaFixa:0, limiteTaxaFixa:0, fretePadrao:18, ativo:true},
   ],
   categorias: [
     {nome:'Hot Wheels', prefixo:'HW', subcategorias:['Mainline','Treasure Hunt','Super Treasure Hunt','Premium','Car Culture','Team Transport','Pop Culture','Red Line Club (RLC)','Multipack']},
@@ -68,6 +68,11 @@ function revisarConfig(){
     ['embalagemPadrao','despesasFixasMes','vendasMes','lucroDesejado'].forEach(k=>c[k]=d[k]); c.impostoPct=0;
     d.canais.forEach(dc=>{ const x=(c.canais||[]).find(k=>k.id===dc.id); if(x) Object.assign(x,{comissaoPct:dc.comissaoPct,taxaFixa:dc.taxaFixa,limiteTaxaFixa:dc.limiteTaxaFixa,fretePadrao:dc.fretePadrao,ativo:dc.ativo}); else (c.canais=c.canais||[]).push(JSON.parse(JSON.stringify(dc))); });
     c.valoresReais1412=true; save('config');
+  }
+  // PicPay (14/12/2026): venda direta só por cartão no link de pagamento (0%, recebe em 31 dias) ou Pix direto na conta (grátis)
+  if(!DB.config.picpay1412){
+    const x=(DB.config.canais||[]).find(k=>k.id==='direta'); if(x && x.comissaoPct===0.05) x.comissaoPct=0;
+    DB.config.picpay1412=true; save('config');
   }
 }
 async function nuvemGravar(){

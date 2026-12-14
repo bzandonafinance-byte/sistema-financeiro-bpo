@@ -30,7 +30,7 @@ function simPadroes(){
   const c=canalById('ml')||canaisAtivos()[0]||{id:'',comissaoPct:0,taxaFixa:0,limiteTaxaFixa:0,fretePadrao:0};
   return { produtoId:'', custo:0, canal:c.id, com:c.comissaoPct||0, taxa:c.taxaFixa||0, limite:c.limiteTaxaFixa||0, frete:c.fretePadrao||0,
     emb:DB.config.embalagemPadrao||0, imp:DB.config.impostoPct||0,
-    fixo: DB.config.despesasFixasMes!=null ? DB.config.despesasFixasMes : (desp>0 ? round2(desp/3) : 200), unid: DB.config.vendasMes || (unid>0 ? Math.max(1,Math.round(unid/3)) : 20), margem: DB.config.lucroDesejado!=null ? DB.config.lucroDesejado : 0.15, teste:0, forn:'', vista:true, partes:1, kitV2:1, valoresB1412:1 };
+    fixo: DB.config.despesasFixasMes!=null ? DB.config.despesasFixasMes : (desp>0 ? round2(desp/3) : 200), unid: DB.config.vendasMes || (unid>0 ? Math.max(1,Math.round(unid/3)) : 20), margem: DB.config.lucroDesejado!=null ? DB.config.lucroDesejado : 0.15, teste:0, forn:'', vista:true, partes:1, kitV2:1, valoresB1412:1, picpay1412:1 };
 }
 function simCarregar(){
   if(simUI) return simUI;
@@ -38,6 +38,7 @@ function simCarregar(){
   simUI=Object.assign(simPadroes(), salvo||{});
   if(salvo && !salvo.kitV2) simUI.kitV2=0;
   if(salvo && !salvo.valoresB1412 && DB.config.valoresReais1412){ const p=simPadroes(); ['canal','com','taxa','limite','frete','emb','imp','fixo','unid','margem'].forEach(k=>simUI[k]=p[k]); simUI.valoresB1412=1; simGuardar(); }
+  if(salvo && !salvo.picpay1412 && DB.config.picpay1412){ if(simUI.canal==='direta' && Math.abs(simUI.com-0.05)<1e-9) simUI.com=0; simUI.picpay1412=1; simGuardar(); }
   return simUI;
 }
 function simGuardar(){ try{ localStorage.setItem(PREF+'simulador', JSON.stringify(simUI)); }catch(e){} }
