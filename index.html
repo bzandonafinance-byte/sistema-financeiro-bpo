@@ -9108,7 +9108,7 @@ const BS_MANUAL = loadOrSeedArray(BS_MANUAL_KEY, ()=>({}));
 (function zcAporteCapital(){
   const FLAG = 'bpo_financeiro_zcollection_aporte_v1';
   try{
-    if(localStorage.getItem(FLAG)==='1') return;
+    /* sem trava de "roda uma vez": se uma aba aberta com a versão antiga salvar por cima, o ajuste se refaz (tudo abaixo só age se faltar) */
     const zc = zcEmpresa(); if(!zc) return;
     const DATA = '2026-12-13', VALOR = 2000, DESC = 'Aporte de capital – sócio';
     const cfgBanco = (BANKBAL[zc.id]||{})[ZC_CONTA];
