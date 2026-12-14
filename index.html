@@ -10329,6 +10329,47 @@ function bfLado(r, grupoNome){
   const g = bfNorm(grupoNome), n = bfNorm(r.nome);
   return (g==='receita bruta' || /^tomada de emprestimo|^aporte capital/.test(n)) ? 'R' : 'P';
 }
+/* ---- Z Collection: planejamento financeiro (Budget e Forecast dez/2026 a dez/2027), pedido do Bruno em 14/12/2026.
+   Meta: R$ 1.000/mês de lucro. Premissas: Boulevard a R$ 99,90; custo R$ 35,15 por carro (pedido à vista na Barão);
+   70% Mercado Livre Clássico (13% + frete R$ 22) e 30% venda direta (Pix/link 5% + frete R$ 18 embutido); embalagem R$ 2,50;
+   DAS MEI R$ 87 e Canva R$ 35. Volume: jan 10, fev 20, mar 30 e 37 carrinhos/mês a partir de abril.
+   Carregado uma vez; depois é só reimportar a planilha na aba Budget & Forecast. ---- */
+(function zcPlanejamento(){
+  const FLAG = 'bpo_financeiro_zcollection_budget_v1';
+  try{
+    if(localStorage.getItem(FLAG)==='1') return;
+    const zc = zcEmpresa(); if(!zc) return;
+    if(!BF[zc.id]){
+      const CSV = ";Dezembro;Janeiro;Fevereiro;Março;Abril;Maio;Junho;Julho;Agosto;Setembro;Outubro;Novembro;Dezembro\n;2026;2027;2027;2027;2027;2027;2027;2027;2027;2027;2027;2027;2027\nReceita Bruta;0,00;999,00;1998,00;2997,00;3696,30;3696,30;3696,30;3696,30;3696,30;3696,30;3696,30;3696,30;3696,30\nVendas Mercado Livre;0,00;699,30;1398,60;2097,90;2597,40;2597,40;2597,40;2597,40;2597,40;2597,40;2597,40;2597,40;2597,40\nVendas diretas (Instagram / WhatsApp);0,00;299,70;599,40;899,10;1098,90;1098,90;1098,90;1098,90;1098,90;1098,90;1098,90;1098,90;1098,90\n\nDeduções de Vendas;-87,00;-87,00;-87,00;-87,00;-87,00;-87,00;-87,00;-87,00;-87,00;-87,00;-87,00;-87,00;-87,00\nDAS (MEI);-87,00;-87,00;-87,00;-87,00;-87,00;-87,00;-87,00;-87,00;-87,00;-87,00;-87,00;-87,00;-87,00\n\nReceita Líquida;-87,00;912,00;1911,00;2910,00;3609,30;3609,30;3609,30;3609,30;3609,30;3609,30;3609,30;3609,30;3609,30\n\nCustos Variáveis;0,00;-690,40;-1380,79;-2071,19;-2555,66;-2555,66;-2555,66;-2555,66;-2555,66;-2555,66;-2555,66;-2555,66;-2555,66\nCusto dos carrinhos vendidos (CMV);0,00;-351,50;-703,00;-1054,50;-1300,55;-1300,55;-1300,55;-1300,55;-1300,55;-1300,55;-1300,55;-1300,55;-1300,55\nComissão Mercado Livre;0,00;-90,91;-181,82;-272,73;-337,66;-337,66;-337,66;-337,66;-337,66;-337,66;-337,66;-337,66;-337,66\nTaxas de pagamento (Pix / link);0,00;-14,99;-29,97;-44,96;-54,95;-54,95;-54,95;-54,95;-54,95;-54,95;-54,95;-54,95;-54,95\nFrete grátis ao cliente;0,00;-208,00;-416,00;-624,00;-770,00;-770,00;-770,00;-770,00;-770,00;-770,00;-770,00;-770,00;-770,00\nEmbalagens;0,00;-25,00;-50,00;-75,00;-92,50;-92,50;-92,50;-92,50;-92,50;-92,50;-92,50;-92,50;-92,50\n\nMargem de Contribuição;-87,00;221,60;530,21;838,81;1053,64;1053,64;1053,64;1053,64;1053,64;1053,64;1053,64;1053,64;1053,64\n\nDespesas Administrativas;-35,00;-35,00;-35,00;-35,00;-35,00;-35,00;-35,00;-35,00;-35,00;-35,00;-35,00;-35,00;-35,00\nCanva;-35,00;-35,00;-35,00;-35,00;-35,00;-35,00;-35,00;-35,00;-35,00;-35,00;-35,00;-35,00;-35,00\n\nTotal Despesas;-35,00;-35,00;-35,00;-35,00;-35,00;-35,00;-35,00;-35,00;-35,00;-35,00;-35,00;-35,00;-35,00\n\nEBITDA;-122,00;186,60;495,21;803,81;1018,64;1018,64;1018,64;1018,64;1018,64;1018,64;1018,64;1018,64;1018,64\n\nLucro Líquido;-122,00;186,60;495,21;803,81;1018,64;1018,64;1018,64;1018,64;1018,64;1018,64;1018,64;1018,64;1018,64\n";
+      const p = bfParse(CSV), gnome = id=>(p.rows.find(r=>r.id===id)||{}).nome || '';
+      const MAPA = {'vendas mercado livre':['4.01.016'], 'vendas diretas (instagram / whatsapp)':['4.01.001'], 'das (mei)':['4.02.011'],
+        'custo dos carrinhos vendidos (cmv)':['5.01.001'], 'comissao mercado livre':['5.06.003'], 'taxas de pagamento (pix / link)':['5.06.004','6.10.007','6.10.008'],
+        'frete gratis ao cliente':['5.04.001'], 'embalagens':['5.04.006','5.02.003'], 'canva':['6.05.003']};
+      const map = {};
+      p.rows.filter(r=>r.kind==='item').forEach(r=>{ r.lado = bfLado(r, gnome(r.grupo)); map[r.id] = (MAPA[bfNorm(r.nome)]||[]).filter(c=>contaByCod(c)); });
+      const cp = o=>JSON.parse(JSON.stringify(o));
+      BF[zc.id] = {rows:p.rows, meses:p.meses, map, arquivo:'planejamento_budget_zcollection.csv', atualizadoEm:new Date().toISOString(), budget:cp(p.vals), forecast:cp(p.vals)};
+      saveBF();
+    }
+    /* compra já feita na Barão (pedido de 14/12/2026, 5 caixas Boulevard, à vista): vira estoque (conta de Balanço), não despesa */
+    if(!state.accounts.some(a=>a.empresaId===zc.id && /bar[aã]o/i.test(a.descricao||''))){
+      let forn = SUPPLIERS.find(x=>x.empresaId===zc.id && /bar[aã]o/i.test(x.nome||''));
+      if(!forn){
+        forn = {id:'sp'+Date.now(), empresaId:zc.id, nome:'Barão Distribuidor', nomeFantasia:'Barão Distribuidor', cnpj:'', email:'', telefone:'', categoria:'Outros',
+                planoContas:'Estoques > Mercadorias para Revenda', centroCusto:COST_CENTERS[0], observacoes:'Fornecedor dos carrinhos (Mattel)', status:'Ativo'};
+        SUPPLIERS.push(forn); saveSuppliers();
+      }
+      const venc = '2026-12-16';
+      state.accounts.unshift({id:'AP'+String(Date.now()).slice(-6), empresaId:zc.id, fornecedorId:forn.id, documento:'Pedido 14/12/2026',
+        descricao:'Compra Barão – 5 caixas Boulevard Surpresa (50 carrinhos), à vista', competencia:'2026-12', emissao:'2026-12-14', vencimento:venc, valor:1757.27,
+        categoria:'1.01.07.001', centroCusto:COST_CENTERS[0], formaPagamento:'PIX', pixCodigo:'', contaBancaria:ZC_CONTA,
+        observacoes:'Vencimento estimado: ajuste para a data real do pagamento e dê baixa quando pagar. Vai para o estoque (Balanço), não para a DRE.',
+        status:computeStatusForDate(venc), dataPagamento:null, planoContas:'Estoques > Mercadorias para Revenda', anexos:[]});
+      saveAccounts(state.accounts);
+    }
+    localStorage.setItem(FLAG,'1');
+  }catch(e){ try{ console.warn('Z Collection: planejamento não carregado', e); }catch(_){} }
+})();
 /* ---- Actual: mesmo critério do DRE (competência; receitas só a parte da empresa) ---- */
 function bfActual(b, meses){
   const emp = state.filters.empresaId, leaf = {}, nao = {}, idx = {R:[], P:[]};
@@ -10520,7 +10561,10 @@ function cfFluxo(emp, mk, base){
   });
   if(base==='prev'){
     /* não se projeta juros e multa, aportes nem retiradas; despesas pelo Forecast da planilha (ou o já lançado, se maior) */
-    f.recFin = 0; f.recOut = 0; f.recBal = 0; f.pagBal = 0;
+    f.recFin = 0; f.recOut = 0;
+    /* Z Collection: no projetado entram também o aporte do sócio e as compras de estoque (são o que define o caixa dela) */
+    const zcF = (typeof zcEmpresa==='function') ? zcEmpresa() : null;
+    if(!(zcF && zcF.id===emp)){ f.recBal = 0; f.pagBal = 0; }
     if(M && M.b.meses.includes(mk)){
       const F = M.forecast(mk); Object.keys(F).forEach(n=>{ if(F[n]>0.004) f.pag[n] = Math.max(f.pag[n]||0, F[n]); });
       /* mês ainda sem faturas no sistema: taxas pelo Forecast da planilha; aluguéis e repasses de terceiros repetem o mês anterior */
